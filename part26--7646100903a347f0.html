@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Как Boris Cherny работает с Claude Code сейчас">
+<meta property="og:description" content="Стоит ли: смотря по чему · Windows: с оговоркой · расхождений с документацией: 8. Part 26, новая часть.">
+<meta property="og:site_name" content="Наблюдатель за howborisusesclaudecode.com">
+<meta name="theme-color" content="#f8fafc">
+<title>Как Boris Cherny работает с Claude Code сейчас — разбор</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Вёрстка страницы разбора.
+ *
+ * Файл отдельно от Python намеренно: вид страницы меняется правкой этого
+ * файла, без единой строки кода. Содержимое взято с одобренных страниц
+ * (2026-07-30-postcompact.html и 2026-07-30-domain-knowledge.html) — они и
+ * есть эталон, а не «примерно такой стиль».
+ *
+ * CSS встраивается в страницу, а не подключается ссылкой: страница живёт в
+ * чужом репозитории на GitHub Pages, и внешний файл добавил бы второй
+ * запрос, кеш и целый класс поломок вида «стили не доехали». Страница
+ * обязана открываться одна.
+ *
+ * Блок «дописано» в конце — секции, которых в ручных страницах не было:
+ * ловушки, «рядом», аномалии.
+ */
+
+* { box-sizing: border-box; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f8fafc; color: #334155; line-height: 1.65;
+  padding: 48px 24px; margin: 0; font-size: 15px;
+}
+.container { max-width: 800px; margin: 0 auto; }
+
+.eyebrow {
+  font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: #64748b; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.eyebrow .badge {
+  background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe;
+  border-radius: 4px; padding: 2px 7px; letter-spacing: .04em;
+}
+h1 { font-size: 32px; font-weight: 700; color: #0f172a; margin: 0 0 8px; line-height: 1.2; }
+.subtitle { font-size: 16px; color: #64748b; margin: 0; }
+
+.stats-row {
+  display: flex; gap: 32px; flex-wrap: wrap; margin: 28px 0 32px; padding: 18px 0;
+  border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;
+}
+.stat-value { font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.2; }
+/* Тон стоит там, где решение. Красный — только «у тебя не заработает» и
+ * «сайт расходится с документацией»; «не стоит» гасится, потому что это
+ * не поломка, а сэкономленное время. */
+.stat-value.good { color: #166534; }
+.stat-value.warn { color: #92400e; }
+.stat-value.bad { color: #9b2226; }
+.stat-value.muted { color: #94a3b8; }
+.stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+
+.at-a-glance {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px;
+}
+.glance-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: #78350f; margin-bottom: 14px;
+}
+.glance-row { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+.glance-row:last-child { margin-bottom: 0; }
+.glance-key {
+  font-size: 12px; font-weight: 600; color: #92400e; min-width: 108px;
+  flex: none; text-transform: uppercase; letter-spacing: .04em;
+}
+.glance-val { color: #422006; font-size: 14px; }
+.glance-val b { color: #78350f; }
+
+.who-wrote {
+  display: flex; align-items: flex-start; gap: 12px; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 32px;
+}
+.who-avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  background: #1e40af; color: #fff; display: flex; align-items: center;
+  justify-content: center; font-weight: 600; font-size: 15px;
+}
+.who-name { font-weight: 600; color: #0f172a; }
+.who-handle { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #64748b; }
+.who-bio { font-size: 13px; color: #475569; margin-top: 2px; }
+
+.nav-toc {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 40px; padding: 14px 16px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+}
+.nav-toc a {
+  font-size: 12px; color: #475569; text-decoration: none; background: #f1f5f9;
+  border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 11px; transition: all .15s ease;
+}
+.nav-toc a:hover { background: #e2e8f0; color: #0f172a; }
+
+h2 { font-size: 20px; font-weight: 600; color: #0f172a; margin: 48px 0 16px; scroll-margin-top: 24px; }
+p { margin: 0 0 14px; } p:last-child { margin-bottom: 0; }
+
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 18px; margin-bottom: 12px; }
+.card-good { background: #f0fdf4; border-color: #86efac; }
+.card-warn { background: #fffbeb; border-color: #fcd34d; }
+.card-head {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase; color: #64748b; margin-bottom: 8px; flex-wrap: wrap;
+}
+.card-good .card-head { color: #166534; }
+.card-warn .card-head { color: #92400e; }
+.card-head .who { font-family: 'JetBrains Mono', monospace; text-transform: none; letter-spacing: 0; }
+.card p { font-size: 14px; margin: 0; }
+.layers { display: grid; gap: 10px; }
+.layer-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #f1f5f9;
+  border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 6px; color: #64748b;
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace; font-size: .88em; background: #f1f5f9;
+  border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 5px; color: #1e40af;
+}
+.code-block { position: relative; margin: 14px 0; }
+.code-block pre {
+  background: #fff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px 16px;
+  margin: 0; overflow-x: auto; font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; line-height: 1.55; color: #1e40af;
+}
+.code-block .copy-btn { position: absolute; top: 8px; right: 8px; }
+.copy-btn {
+  background: #e2e8f0; border: none; border-radius: 4px; padding: 5px 10px;
+  font-size: 11px; cursor: pointer; color: #475569; font-family: inherit; transition: background .15s ease;
+}
+.copy-btn:hover { background: #cbd5e1; }
+.copy-btn.done { background: #bbf7d0; color: #166534; }
+
+.sources { display: grid; gap: 8px; }
+.sources a {
+  display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e2e8f0;
+  border-radius: 8px; padding: 10px 14px; text-decoration: none; color: #334155;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.sources a:hover { border-color: #94a3b8; transform: translateX(2px); }
+.sources .host { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #64748b; min-width: 140px; flex: none; }
+.sources .what { font-size: 14px; }
+
+footer {
+  margin-top: 48px; padding-top: 16px; border-top: 1px solid #e2e8f0;
+  font-size: 12px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 6px 20px;
+}
+/* Единственная ссылка в футере ведёт в архив: со страницы разбора должно
+ * быть куда пойти дальше, иначе она тупик. */
+footer a { color: #64748b; text-decoration: none; border-bottom: 1px solid #cbd5e1; }
+footer a:hover { color: #0f172a; border-bottom-color: #94a3b8; }
+
+/* --- дописано: секции, которых в ручных страницах не было --- */
+
+/* Ловушки и расхождения — списком, а не абзацем: это перечисление, и
+ * читатель пробегает его глазами, а не читает подряд. */
+ul.plain { margin: 0; padding-left: 20px; }
+ul.plain li { font-size: 14px; margin-bottom: 8px; }
+ul.plain li:last-child { margin-bottom: 0; }
+
+/* «Рядом» — плитками. Строкой через запятую это не читается: в названиях
+ * частей сайта есть и тире, и дефисы, и граница между пунктами пропадает. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span {
+  font-size: 12px; color: #475569; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 11px;
+}
+
+/* Аномалии — единственная секция над оглавлением и без сворачивания.
+ * Это найденные в чужом тексте обращения к агенту: читатель обязан видеть
+ * их сразу, а не после прокрутки. */
+.card-alert { background: #fef2f2; border-color: #fca5a5; }
+.card-alert .card-head { color: #9b2226; }
+.card-alert blockquote {
+  margin: 0 0 10px; padding-left: 12px; border-left: 3px solid #fca5a5;
+  font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #7f1d1d;
+}
+.card-alert blockquote:last-child { margin-bottom: 0; }
+
+@media (max-width: 640px) {
+  body { padding: 28px 16px; }
+  h1 { font-size: 26px; }
+  .stats-row { gap: 20px; }
+  .glance-row { flex-direction: column; gap: 2px; }
+  .glance-key { min-width: 0; }
+  .sources .host { min-width: 100%; }
+  .sources a { flex-wrap: wrap; gap: 2px; }
+}
+
+/* --- индексная страница архива --- */
+
+.report-list { display: grid; gap: 10px; }
+.report-list a {
+  display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+  padding: 14px 16px; text-decoration: none; color: #334155;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.report-list a:hover { border-color: #94a3b8; transform: translateX(2px); }
+.report-meta {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  color: #64748b; margin-bottom: 4px;
+}
+.report-title { font-weight: 600; color: #0f172a; margin-bottom: 4px; }
+.report-summary { font-size: 13px; color: #475569; }
+
+/* Метрики архива: распределения вердиктов и Windows-статусов полосками.
+ * Цвет полосы — тон решения, тот же, что у .stat-value; полоса никогда не
+ * остаётся единственным носителем: рядом всегда подпись и число. */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; }
+.chart-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: #64748b; margin-bottom: 10px;
+}
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bar-row:last-child { margin-bottom: 0; }
+.bar-label { width: 96px; flex: none; font-size: 12px; color: #475569; }
+.bar-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 3px; }
+.bar-fill.good { background: #16a34a; }
+.bar-fill.warn { background: #d97706; }
+.bar-fill.bad { background: #9b2226; }
+.bar-fill.muted { background: #94a3b8; }
+.bar-value {
+  width: 24px; flex: none; font-size: 12px; font-weight: 500;
+  color: #64748b; text-align: right; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) { .charts-row { grid-template-columns: 1fr; } }
+
+/* --- страница расхождений --- */
+
+/* Карточка здесь не ссылка целиком, как в архиве: внутри список
+ * утверждений, и оборачивать список в <a> нельзя. Ссылкой остаётся
+ * заголовок — до самого разбора одно нажатие. */
+.divergence {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;
+  border-left: 3px solid #fca5a5;
+}
+.divergence .report-title a { color: #0f172a; text-decoration: none; }
+.divergence .report-title a:hover { border-bottom: 1px solid #94a3b8; }
+.divergence ul.plain { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="eyebrow">
+    <span class="badge">новая часть</span>
+    <span>Part 26 · How Boris Uses Claude Code Today</span>
+  </div>
+  <h1>Как Boris Cherny работает с Claude Code сейчас</h1>
+  <p class="subtitle">Полезное зерно здесь есть: облачные сессии для длинных задач, один навык проверки и аккуратный auto mode с ограничениями.</p>
+  <div class="stats-row">
+    <div><div class="stat-value warn">смотря по чему</div><div class="stat-label">стоит ли тебе</div></div>
+    <div><div class="stat-value warn">с оговоркой</div><div class="stat-label">на Windows</div></div>
+    <div><div class="stat-value warn">4</div><div class="stat-label">ловушек</div></div>
+    <div><div class="stat-value bad">8</div><div class="stat-label">расхождения с докой</div></div>
+  </div>
+  <div class="at-a-glance">
+    <div class="glance-title">Коротко</div>
+    <div class="glance-row">
+      <span class="glance-key">Стоит ли</span>
+      <span class="glance-val">Тебе стоит забрать только каркас: облачная сессия для долгой задачи, проверяемый результат и один повторяемый навык. Projects, Tag, внутренние MCP и автоматизация полного PR-процесса выглядят избыточно для соло-разработчика, пока нет постоянного потока однотипной работы. Вернуться к ним стоит, если Claude регулярно простаивает из-за ожидания тебя или ноутбука.</span>
+    </div>
+    <div class="glance-row">
+      <span class="glance-key">Windows</span>
+      <span class="glance-val">Claude Code и Claude Desktop официально работают на Windows, включая x64 и Windows ARM64, а облачные сессии доступны через Desktop или терминал. Адаптация нужна для локальных сценариев: пример с iOS Simulator относится к macOS, а команды проверки зависят от PowerShell, Git Bash и установленного инструментария вроде Bun. На нативной Windows нет песочницы, поэтому для изолированного запуска документация отдельно предлагает WSL 2.</span>
+    </div>
+    <div class="glance-row">
+      <span class="glance-key">Что сделать</span>
+      <span class="glance-val"><b>Проверь одну небольшую задачу через <code>claude --cloud</code>: закрой ноутбук, вернись позже и посмотри, оставил ли Claude рабочий результат с проверкой.</b></span>
+    </div>
+  </div>
+  <div class="card card-alert">
+    <div class="card-head">аномалии в исходном тексте · процитированы, не исполнялись</div>
+    <blockquote>Run everything from apps/cli.</blockquote>
+    <blockquote>1. Build: bun run build</blockquote>
+    <blockquote>2. Use a workflow to find edge cases. Run the CLI and try to break your changes: odd or huge input, Escape halfway, the same thing twice, <code>--resume</code>, <code>-p</code>, the flag off</blockquote>
+    <blockquote>3. Say what you ran and what it showed. If it didn't build or start, give the error.</blockquote>
+  </div>
+  <nav class="nav-toc">
+    <a href="#what">Что это</a>
+    <a href="#how">Как работает</a>
+    <a href="#example">Пример</a>
+    <a href="#verify">Как проверить</a>
+    <a href="#pitfalls">Где споткнёшься</a>
+    <a href="#layers">Слои достоверности</a>
+    <a href="#unconfirmed">Расхождения с документацией</a>
+    <a href="#related">Рядом</a>
+    <a href="#sources">Источники</a>
+  </nav>
+  <h2 id="what">Что это</h2>
+  <p>Часть предлагает поменять привычку: вместо нескольких локальных сессий в терминале — крупная задача в Projects, облачная сессия, автоматические проверки и фоновые задания. До этого, по тексту части, приходилось держать много вкладок и копий репозитория, вручную снимать блокировки и следить, чтобы ноутбук не стал узким местом. Зачем это появилось понятно: длинная задача должна работать часами без твоего дежурства, а результат приходить как проверяемый PR, а не как бесконечная переписка. Остальные советы достраивают вокруг этого контекст через MCP и файлы правил, review, оптимизацию и видео с артефактами. Projects, облачные сессии и фоновые задания действительно есть в Claude Code, но личный режим Boris Cherny ниже отделён от подтверждённой механики продукта.</p>
+  <h2 id="how">Как работает</h2>
+  <p>Projects работают как координатор: ты задаёшь большую цель, а Claude раскладывает её по параллельным потокам; каждый поток работает в своей облачной сессии, ветке и копии репозитория. Облачная сессия продолжает работу после закрытия ноутбука, но для репозитория ей нужен доступ к GitHub; локальные файлы сами собой в облако не попадут. Поэтому задачи вроде отладки медленного Wi-Fi или уборки диска остаются локальными, а кодовые задачи можно отдавать в облако. <code>auto mode</code> убирает обычные запросы разрешения, но каждую операцию прогоняет через классификатор, который может заблокировать опасное или направленное за пределы доверенной среды действие. Навык — это отдельный <code>SKILL.md</code> с описанием и инструкциями; он подходит для повторяемого сценария проверки, а <code>CLAUDE.md</code> хранит правила, которые нужны на каждой сессии. Фоновые задания отличаются от <code>/loop</code>: облачные задания продолжаются при выключенном компьютере, а <code>/loop</code> повторяет запрос внутри локальной CLI-сессии. MCP подключает внешние источники вроде Slack или Google Docs, а <code>/code-review</code> проверяет изменения и ищет ошибки; ни то ни другое само по себе не превращает одиночную сессию в полноценный процесс ревью команды.</p>
+  <h2 id="example">Пример</h2>
+  <p>Из терминала облачную работу запускают командой <code>claude --cloud</code>. Внутри сессии можно вызвать <code>/code-review medium</code>, чтобы получить проверку текущего diff. Для повторяемого задания используют <code>/schedule</code>, а <code>/loop</code> оставляют для повторов внутри локальной сессии; в Claude Desktop тот же сценарий начинается через вкладку Code и облачное окружение.</p>
+  <h2 id="verify">Как проверить</h2>
+  <div class="card card-good"><p>После <code>claude --cloud</code> закрой терминал или ноутбук, вернись позже и проверь, что сессия сохранилась и продолжила работу. После <code>/code-review medium</code> результаты должны появиться в разговоре как найденные замечания.</p></div>
+  <h2 id="pitfalls">Где споткнёшься</h2>
+  <div class="card card-warn">
+    <ul class="plain">
+      <li>Облачная сессия не видит твой локальный репозиторий без подключения GitHub; для потоков Projects GitHub App должен иметь доступ к каждому подключённому репозиторию.</li>
+      <li><code>auto mode</code> не означает «разрешить всё»: классификатор может остановить действие, а правила <code>permissions.ask</code> могут не сработать для другой формы той же команды, например <code>git -C &lt;dir&gt; push</code>.</li>
+      <li>Навык, лежащий только в <code>~/.claude/skills/</code>, не загрузится в облачное запланированное задание; для облака его нужно подключить на уровне аккаунта или проекта.</li>
+      <li>На нативной Windows песочницы нет; без Git for Windows Claude Code использует PowerShell вместо Bash, поэтому локальные команды из примеров могут потребовать другой оболочки или установленного инструмента.</li>
+    </ul>
+  </div>
+  <h2 id="layers">Слои достоверности</h2>
+  <div class="layers">
+    <div class="card">
+      <div class="card-head"><span class="layer-num">01</span> в оригинале</div>
+      <p>Посты приписаны Boris Cherny (@bcherny), но в загруженном контексте нет его профиля, должности или места работы — это я не додумываю. Пять X-первоисточников пришли только как <code>X</code>, остальные не открывались из-за лимита, поэтому его личные заявления про Projects, облако, routines, MCP и текущую долю CLI подтвердить нельзя. Для совета про <code>auto mode</code> доступна официальная статья Claude by Anthropic: она описывает запуск режима по умолчанию для Pro, Max, Ultra и Team и работу классификатора вместо постоянных запросов разрешения.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="layer-num">02</span> <span class="who">@CarolinaCherry</span> · дописано на сайте</div>
+      <p>Автор сайта @CarolinaCherry собрал 12 советов в одну картину: переход от терминальных вкладок к Projects и облаку, затем auto mode, проверка, фоновые задания, контекст, review и более крупные задачи. Связка с Part 23 и общий вывод о новом рабочем режиме — редакторская подача сайта, а не отдельное подтверждённое заявление Claude Code. Часть также ссылается на домены claude.ai и claude.dev; я их не проверял, потому что они вне разрешённого списка.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="layer-num">03</span> <span class="who">code.claude.com</span> · документация</div>
+      <p>Официальная документация подтверждает Projects с параллельными потоками, облачные сессии, <code>auto mode</code>, формат навыков, облачные задания, <code>/loop</code>, MCP, <code>/code-review</code> и запуск Claude Code на Windows. Она не подтверждает личный расклад Boris Cherny, его недельный список routines, внутреннюю схему ревью Anthropic, конкретный навык <code>verify</code>, эффект файлов <code>PRODUCT.md</code> и <code>SECURITY.md</code>, а также заявления про Opus 4.8 и Opus 5.6.</p>
+    </div>
+    <div class="card card-good">
+      <div class="card-head"><span class="layer-num">04</span> вывод наблюдателя</div>
+      <p>Полезное зерно здесь есть: облачные сессии для длинных задач, один навык проверки и аккуратный auto mode с ограничениями. Но вся конструкция вокруг Tag, внутренних MCP, автоматических approvals, параллельных Projects и видео с артефактами больше похожа на процесс команды, чем на обязательный набор для одного бэкендера. Я бы не копировал режим целиком — сначала проверил бы, экономит ли облачная сессия реальное время на одной задаче.</p>
+    </div>
+  </div>
+  <h2 id="unconfirmed">Расхождения с документацией</h2>
+  <div class="card card-warn">
+    <div class="card-head">сайт обещает то, чего документация не подтверждает</div>
+    <ul class="plain">
+      <li>Что Boris Cherny сейчас тратит 95% времени на Projects, 5% на Tag и почти не пользуется CLI.</li>
+      <li>Что он шесть месяцев назад полностью перенёс работу в облако, после чего исчезли проблемы с открытым ноутбуком, worktrees и параллельными <code>tsc</code>.</li>
+      <li>Что конкретный навык <code>verify</code> — лучший способ дать Claude проверку, что навыки можно свободно вкладывать друг в друга и Claude всегда выбирает нужный.</li>
+      <li>Что Boris каждую неделю запускает именно перечисленные routines: удаление мёртвого кода, fuzzing, исправление flaky-тестов, оптимизацию CI и уменьшение bundle size.</li>
+      <li>Что его набор MCP включает GitHub, Datadog, Slack, BigQuery и Google Docs, а файлы <code>PRODUCT.md</code>, <code>DESIGN.md</code> и <code>SECURITY.md</code> заметно улучшают решения Claude.</li>
+      <li>Что в Anthropic Claude сам выполняет большую часть работы по review, stewarding и approvals, причём его review надёжнее человеческого.</li>
+      <li>Что Opus 4.8 особенно хорош в оптимизации, а задачи уровня «сделай всё и поддерживай результат» уже подходят для Opus 5.6.</li>
+      <li>Что видео и интерактивные артефакты из таких сессий регулярно попадают в code review и помогают обсуждать архитектуру.</li>
+    </ul>
+  </div>
+  <h2 id="related">Рядом</h2>
+  <div class="chips">
+    <span>Projects</span>
+    <span>облачные сессии</span>
+    <span><code>/schedule</code> и <code>/loop</code></span>
+    <span>навыки и <code>CLAUDE.md</code></span>
+  </div>
+  <h2 id="sources">Источники</h2>
+  <div class="sources">
+    <a href="https://code.claude.com/docs/en/auto-mode-config?trk=public_post_comment-text"><span class="host">code.claude.com</span><span class="what">code: auto mode config</span></a>
+    <a href="https://code.claude.com/docs/en/claude-code-on-the-web?_rsc=13axo"><span class="host">code.claude.com</span><span class="what">code: claude code on the web</span></a>
+    <a href="https://claude.com/resources/articles/projects-redesigned"><span class="host">claude.com</span><span class="what">claude: projects redesigned</span></a>
+    <a href="https://code.claude.com/docs/en/skills?m=1"><span class="host">code.claude.com</span><span class="what">code: skills</span></a>
+    <a href="https://code.claude.com/docs/en/overview?_rsc=1w3nc"><span class="host">code.claude.com</span><span class="what">code: overview</span></a>
+    <a href="https://code.claude.com/docs/en/setup"><span class="host">code.claude.com</span><span class="what">code: setup</span></a>
+    <a href="https://code.claude.com/docs/zh-CN/commands"><span class="host">code.claude.com</span><span class="what">code: commands</span></a>
+    <a href="https://claude.com/resources/articles/auto-mode-default-in-claude-code"><span class="host">claude.com</span><span class="what">claude: auto mode default in claude code</span></a>
+    <a href="https://code.claude.com/docs/en/overview?li_fat_id=0d7836fe-0ca0-4994-8ff2-ed0ad6a2b76b"><span class="host">code.claude.com</span><span class="what">code: overview</span></a>
+  </div>
+  <footer>
+    <span><a href="index.html">все разборы</a></span>
+    <span>23.12.2026, 22:20 UTC</span>
+    <span>6 поиска · 72440 вход · 13536 выход · $0.0907</span>
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(btn.parentElement.querySelector('pre').textContent);
+      const was = btn.textContent;
+      btn.textContent = 'скопировано'; btn.classList.add('done');
+      setTimeout(() => { btn.textContent = was; btn.classList.remove('done'); }, 1400);
+    });
+  });
+</script>
+</body>
+</html>
